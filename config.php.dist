@@ -8,8 +8,13 @@ $server_url = "http://www.azerothcore.org/";
 
 # Your server armory url for a character (leave it blank if you don't have one: no armory button is shown)
 # {name} is replaced by the character name and {lang} by the page language (en, es, fr, de, it)
+# (an url without {name}, like "character.php?n=", gets the name appended at the end)
 # Example: "https://www.yourserver.org/{lang}/armory/?character/{name}"
 $armory_url = "";
+
+# Your server expansion: battlegrounds, level brackets and races shown
+#   0 = Classic, 1 = TBC, 2 = WotLK, 3 = Cataclysm
+$expansion = 2;
 
 # Cross-faction battlegrounds (for example with the mod-cfbg module)
 #   false = players fight for the faction of their race: names in faction colors

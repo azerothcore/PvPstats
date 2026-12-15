@@ -69,13 +69,14 @@ class Client:
     """Reads files from the client MPQs; later patches win."""
 
     def __init__(self, data_dir):
+        self.data_dir = data_dir
         names = []
         for folder in (data_dir, *[os.path.join(data_dir, d) for d in os.listdir(data_dir)
                                    if os.path.isdir(os.path.join(data_dir, d))]):
             names += [os.path.join(folder, f) for f in os.listdir(folder) if f.lower().endswith(".mpq")]
 
         # base archives first, patches last, so a patch replaces the base file
-        names.sort(key=lambda n: (os.path.basename(n).lower().startswith("patch"), n.lower()))
+        names.sort(key=self.load_order)
         self.index = {}
         for name in names:
             try:
@@ -84,6 +85,16 @@ class Client:
                 continue
             for f in archive.files or []:
                 self.index[f.decode("latin1").upper()] = (archive, f)
+
+    def load_order(self, path):
+        """Base archives first, then patch.MPQ, patch-2.MPQ, patch-3.MPQ...; the locale folder
+        after the root one, as the game client loads them."""
+        name = os.path.basename(path).lower()[:-4]
+        locale = os.path.normpath(os.path.dirname(path)) != os.path.normpath(self.data_dir)
+        if not name.startswith("patch"):
+            return (0, locale, 0, name)
+        number = name.rsplit("-", 1)[-1]
+        return (1, locale, int(number) if number.isdigit() else 1, name)
 
     def files(self, prefix):
         prefix = prefix.upper()
@@ -116,7 +127,7 @@ def extract_emblems(client):
     colors = {"background": {}, "border": {}}
 
     for path in client.files("TEXTURES\\GUILDEMBLEMS\\"):
-        name = os.path.basename(path)
+        name = path.rsplit("\\", 1)[-1]  # MPQ paths always use backslashes
         if not name.endswith("_TU_U.BLP"):
             continue
 

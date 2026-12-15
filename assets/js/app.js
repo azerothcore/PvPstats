@@ -2,10 +2,15 @@
 // Data comes from api.php; texts from i18n.js; settings from window.PVPSTATS (index.php).
 
 const CFG = window.PVPSTATS;
-const BGT = {1:[0,"AV"], 2:[1,"WSG"], 3:[2,"AB"], 7:[3,"EotS"], 9:[4,"SotA"], 30:[5,"IoC"]};
-const BRACKET = {1:"10-19", 2:"20-29", 3:"30-39", 4:"40-49", 5:"50-59", 6:"60-69", 7:"70-79", 8:"80"};
+// battlegrounds, level brackets and races of the configured expansion (0 Classic, 1 TBC, 2 WotLK, 3 Cataclysm)
+const EXP = CFG.expansion;
+const BGT = Object.fromEntries(Object.entries({1:[0,"AV",0], 2:[1,"WSG",0], 3:[2,"AB",0], 7:[3,"EotS",1], 9:[4,"SotA",2],
+  30:[5,"IoC",2], 108:[6,"TP",3], 120:[7,"BfG",3]}).filter(([, v]) => v[2] <= EXP));
+const BRACKET = EXP >= 3
+  ? Object.fromEntries(Array.from({length:16}, (_, i) => [i + 1, i == 15 ? "85" : `${10 + i * 5}-${14 + i * 5}`]))
+  : Object.fromEntries(Array.from({length:6 + EXP}, (_, i) => [i + 1, i == 5 + EXP ? `${60 + EXP * 10}` : `${10 + i * 10}-${19 + i * 10}`]));
 const PERIODS = ["today", "7d", "30d", "all"];
-const ALLY = [1, 3, 4, 7, 11];
+const ALLY = [1, 3, 4, 7, 11, 22];
 
 let L = localStorage.getItem("pvpstats-lang") || CFG.language;
 const qlang = new URLSearchParams(location.search).get("lang");
@@ -28,26 +33,36 @@ const kd = r => (r.d ? r.kb / r.d : r.kb || 0).toFixed(2);
 const bgName = type => BGT[type] ? t().bg[BGT[type][0]] : "?";
 const bgThumb = (type, big) => `<img class="bgt${big ? " big" : ""}" src="data/bg/${type}.jpg" alt="${BGT[type] ? BGT[type][1] : ""}" title="${esc(bgName(type))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ab sm',textContent:this.alt}))">`;
 const fmtDate = ts => new Date(ts * 1000).toLocaleString(L, {dateStyle:"medium", timeStyle:"short"});
-const icons = c => `<img class="ci" src="img/class/${c.class}.gif" title="${esc(t().cls[c.class])}"><img class="ci" src="img/race/${c.race}-${c.gender}.gif" title="${esc(RACES[L][c.race])}">`;
+const icons = c => `<img class="ci" src="img/class/${c.class}.gif" title="${esc(t().cls[c.class])}"><img class="ci" src="img/race/${c.race}-${c.gender}.gif" title="${esc(RACES[L][c.race])}" onerror="this.style.visibility='hidden'">`;
 // cross-faction servers color names by class; the others by the faction of the race
 const nameColor = c => CFG.crossFaction ? CLASS_COLOR[c.class] : `var(--${ALLY.includes(+c.race) ? "ally" : "horde"})`;
 const pname = c => `<a class="pl" href="#/player/${c.guid}" style="color:${nameColor(c)}">${esc(c.name)}</a>`;
 const emblem = (id, cls = "gi") => `<img class="${cls}" src="emblem.php?id=${id}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls} gi0'}))">`;
 const gname = (id, name) => id ? `<a class="gl" href="#/guild/${id}">${emblem(id)}<span>${esc(name)}</span></a>` : `<span class="mut">${u().noGuild}</span>`;
-const facIcon = f => `<img class="fi" src="img/${f == 1 ? "alliance" : "horde"}_min.png" alt="">`;
-const facName = f => f == 1 ? t().a : t().h;
+// winner_faction: 0 Horde, 1 Alliance, 2 none (draw)
+const facIcon = f => f == 2 ? "" : `<img class="fi" src="img/${f == 1 ? "alliance" : "horde"}_min.png" alt="">`;
+const facName = f => f == 2 ? t().draw : f == 1 ? t().a : t().h;
 const posCell = i => `<td class="ps0"><span class="md m${i}">${i}</span></td>`;
 const statBar = (v, max, cls) => `<span class="sbar ${cls}"><small>${fm(v)}</small><span class="trk"><i style="width:${max ? v * 100 / max : 0}%"></i></span></span>`;
 const ARM_ICON = `<svg viewBox="0 0 16 16" width="14" height="14"><path d="M8 1 2 3v4.5C2 11 4.6 13.9 8 15c3.4-1.1 6-4 6-7.5V3z" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M8 4.2a1.7 1.7 0 1 1 0 3.4 1.7 1.7 0 0 1 0-3.4zM5.2 11c.4-1.5 1.5-2.3 2.8-2.3s2.4.8 2.8 2.3" fill="currentColor"/></svg>`;
-const armoryBtn = (c, label) => CFG.armory ? `<a class="arm${label ? " big" : ""}" href="${CFG.armory.replace("{lang}", L).replace("{name}", encodeURIComponent(c.name))}" target="_blank" rel="noopener" title="${u().armory}">${ARM_ICON}${label ? `<span>${u().armory}</span>` : ""}</a>` : "";
+// {lang} and {name} placeholders; an old-style url without {name} gets the name appended, as before
+const armoryUrl = name => CFG.armory.includes("{name}")
+  ? CFG.armory.replace("{lang}", L).replace("{name}", encodeURIComponent(name))
+  : CFG.armory.replace("{lang}", L) + encodeURIComponent(name);
+const armoryBtn = (c, label) => CFG.armory ? `<a class="arm${label ? " big" : ""}" href="${esc(armoryUrl(c.name))}" target="_blank" rel="noopener" title="${u().armory}">${ARM_ICON}${label ? `<span>${u().armory}</span>` : ""}</a>` : "";
 
 // ---- API ----
 const cache = new Map();
 async function api(action, params = {}) {
   const q = new URLSearchParams({action, ...params}).toString();
-  if (!cache.has(q))
-    cache.set(q, fetch("api.php?" + q).then(r => r.ok ? r.json() : Promise.reject(r.status)));
-  return cache.get(q);
+  // answers are kept 60 s, like the api's Cache-Control; failed requests are not kept
+  const hit = cache.get(q);
+  if (hit && Date.now() - hit.t < 60000)
+    return hit.p;
+  const p = fetch("api.php?" + q).then(r => r.ok ? r.json() : Promise.reject(r.status));
+  p.catch(() => cache.get(q)?.p === p && cache.delete(q));
+  cache.set(q, {t:Date.now(), p});
+  return p;
 }
 const filters = (extra = {}) => ({period:PERIODS[S.p], bracket:S.br, type:S.type, ...extra});
 const listParams = (extra = {}) => filters({sort:S.sort, dir:S.dir < 0 ? "desc" : "asc", page:S.page, ...extra});
@@ -56,8 +71,8 @@ const listParams = (extra = {}) => filters({sort:S.sort, dir:S.dir < 0 ? "desc" 
 function filterBar(opts = {}) {
   const x = u();
   const seg = t().per.map((n, i) => `<button class="${S.p == i ? "on" : ""}" onclick="S.p=${i};S.page=0;S.lb=0;route()">${n}</button>`).join("");
-  const br = `<select onchange="S.br=+this.value;S.page=0;route()"><option value="0">${x.bracket}: ${x.all}</option>${Object.entries(BRACKET).map(([k, v]) => `<option value="${k}" ${S.br == k ? "selected" : ""}>${x.level} ${v}</option>`).join("")}</select>`;
-  const ty = `<select onchange="S.type=+this.value;S.page=0;route()"><option value="0">${x.bgAll}</option>${Object.keys(BGT).map(k => `<option value="${k}" ${S.type == k ? "selected" : ""}>${bgName(k)}</option>`).join("")}</select>`;
+  const br = `<select onchange="S.br=+this.value;S.page=0;S.lb=0;route()"><option value="0">${x.bracket}: ${x.all}</option>${Object.entries(BRACKET).map(([k, v]) => `<option value="${k}" ${S.br == k ? "selected" : ""}>${x.level} ${v}</option>`).join("")}</select>`;
+  const ty = `<select onchange="S.type=+this.value;S.page=0;S.lb=0;route()"><option value="0">${x.bgAll}</option>${Object.keys(BGT).map(k => `<option value="${k}" ${S.type == k ? "selected" : ""}>${bgName(k)}</option>`).join("")}</select>`;
   const q = opts.search ? `<input type="search" placeholder="${x.search}" value="${esc(S.q)}" oninput="clearTimeout(window.qt);window.qt=setTimeout(()=>{S.q=this.value;S.page=0;route(true)},300)">` : "";
   return `<div class="fbar"><div class="segs">${seg}</div>${br}${ty}${q}</div>`;
 }
@@ -67,10 +82,13 @@ function pager(page, pages, prop) {
   return pages > 1 ? `<div class="pager"><button ${page ? "" : "disabled"} onclick="S.${prop}--;route()">${x.prev}</button><span>${x.page} ${page + 1} ${x.of} ${pages}</span><button ${page < pages - 1 ? "" : "disabled"} onclick="S.${prop}++;route()">${x.next}</button></div>` : "";
 }
 
+// sortable headers are buttons (keyboard) and the sorted one tells its direction to screen readers
+const ariaSort = (on, dir) => on ? ` aria-sort="${dir < 0 ? "descending" : "ascending"}"` : "";
+
 // server-sorted, paginated table
 function table(cols, data, rowFn, pageSize = 25) {
   const head = cols.map(([key, label, cls]) => key
-    ? `<th class="${cls || ""} so ${S.sort == key ? "on" : ""}" onclick="S.dir=S.sort=='${key}'?-S.dir:${key == "name" ? 1 : -1};S.sort='${key}';S.page=0;route()">${label}${S.sort == key ? (S.dir < 0 ? " ▾" : " ▴") : ""}</th>`
+    ? `<th class="${cls || ""} so ${S.sort == key ? "on" : ""}"${ariaSort(S.sort == key, S.dir)}><button type="button" class="sb" onclick="S.dir=S.sort=='${key}'?-S.dir:${key == "name" ? 1 : -1};S.sort='${key}';S.page=0;route()">${label}${S.sort == key ? (S.dir < 0 ? " ▾" : " ▴") : ""}</button></th>`
     : `<th class="${cls || ""}">${label}</th>`).join("");
   if (!data.rows.length)
     return `<p class="mut ctr">${u().none}</p>`;
@@ -82,7 +100,7 @@ function table(cols, data, rowFn, pageSize = 25) {
 async function viewSummary() {
   const data = await api("summary");
   const x = t();
-  const w30 = data.periods["30d"].wins, pa = pct(w30.alliance, w30.alliance + w30.horde) || 50;
+  const w30 = data.periods["30d"].wins, pa = w30.alliance + w30.horde ? pct(w30.alliance, w30.alliance + w30.horde) : 50;
   document.getElementById("war").innerHTML = `<img src="img/alliance.png" alt="${x.a}"><div class="big" style="color:var(--ally)">${num(w30.alliance)}</div>
     <div><div class="meter"><i style="width:${pa}%;background:var(--ally)"></i><i style="flex:1;background:var(--horde)"></i></div><div class="cap">${CFG.crossFaction ? x.cap : x.cap.split(" · ").slice(0, 2).join(" · ")}</div></div>
     <div class="big" style="color:var(--horde)">${num(w30.horde)}</div><img src="img/horde.png" alt="${x.h}">`;
@@ -160,15 +178,15 @@ async function viewBattle(id) {
   const b = data.battle, obj = OBJ[L][b.type] || [];
   const mx = Math.max(1, ...data.players.map(r => Math.max(r.dmg, r.heal)));
   const cols = [["name",x.player,""],["kb",x.kbL,"n"],["d",x.deaths,"n"],["hk",x.hkL,"n"],...obj.map((o, i) => ["a" + (i + 1), o, "n"]),["dmg",x.dmg,""],["heal",x.heal,""],["hon",x.honor,"n"]];
-  const head = cols.map(([k, l, c]) => `<th class="${c} so ${S.bs == k ? "on" : ""}" onclick="S.bd=S.bs=='${k}'?-S.bd:${k == "name" ? 1 : -1};S.bs='${k}';route()">${l}${S.bs == k ? (S.bd < 0 ? " ▾" : " ▴") : ""}</th>`).join("");
+  const head = cols.map(([k, l, c]) => `<th class="${c} so ${S.bs == k ? "on" : ""}"${ariaSort(S.bs == k, S.bd)}><button type="button" class="sb" onclick="S.bd=S.bs=='${k}'?-S.bd:${k == "name" ? 1 : -1};S.bs='${k}';route()">${l}${S.bs == k ? (S.bd < 0 ? " ▾" : " ▴") : ""}</button></th>`).join("");
   const sorted = data.players.slice().sort((p, q) => { const a = p[S.bs], c = q[S.bs]; return (typeof a == "string" ? a.localeCompare(c) : (a || 0) - (c || 0)) * S.bd; });
-  const team = won => { const fac = won ? b.win : 1 - b.win;
-    return `<div class="panel team ${won ? "tw1" : "tw0"}"><h2>${facIcon(fac)} ${facName(fac)} · ${won ? x.won : x.lost}</h2><div class="tw"><table class="dt"><tr>${head}</tr>
-    ${sorted.filter(r => !!r.won == won).map(r => `<tr><td class="nmc">${icons(r)}${pname(r)}</td><td class="n gold">${num(r.kb)}</td><td class="n mut">${num(r.d)}</td><td class="n">${num(r.hk)}</td>${obj.map((o, i) => `<td class="n">${num(r["a" + (i + 1)])}</td>`).join("")}
+  const team = won => { const fac = b.win == 2 ? 2 : won ? b.win : 1 - b.win;
+    return `<div class="panel team ${b.win == 2 ? "" : won ? "tw1" : "tw0"}"><h2>${facIcon(fac)} ${b.win == 2 ? facName(2) : `${facName(fac)} · ${won ? x.won : x.lost}`}</h2><div class="tw"><table class="dt"><tr>${head}</tr>
+    ${sorted.filter(r => b.win == 2 || !!r.won == won).map(r => `<tr><td class="nmc">${icons(r)}${pname(r)}</td><td class="n gold">${num(r.kb)}</td><td class="n mut">${num(r.d)}</td><td class="n">${num(r.hk)}</td>${obj.map((o, i) => `<td class="n">${num(r["a" + (i + 1)])}</td>`).join("")}
     <td>${statBar(r.dmg, mx, "dm")}</td><td>${statBar(r.heal, mx, "hl")}</td><td class="n mut">${num(r.hon)}</td></tr>`).join("")}</table></div></div>`; };
   return `<a class="back" href="#/battles">${x.back}</a><div class="bhead">${bgThumb(b.type, true)}<div><h2 class="vt" style="text-align:left;margin:0">${bgName(b.type)}</h2>
     <div class="mut">${fmtDate(b.ts)} · ${x.level} ${BRACKET[b.br] || b.br} · ${data.players.length} ${x.players}</div></div><div class="bwin">${facIcon(b.win)}<span>${x.winner}<b>${facName(b.win)}</b></span></div></div>
-    ${team(true)}${team(false)}`;
+    ${b.win == 2 ? team(false) : team(true) + team(false)}`;
 }
 
 // ---- guilds ----
@@ -185,15 +203,14 @@ async function viewGuilds() {
 
 async function viewGuild(id) {
   const x = u();
-  const data = await api("guild", filters({id, sort:S.sort, dir:S.dir < 0 ? "desc" : "asc"}));
-  const rows = data.members, mx = Math.max(1, ...rows.map(a => Math.max(a.dmg, a.heal)));
-  const tot = rows.reduce((s, a) => ({w:s.w + a.w, n:s.n + a.n, kb:s.kb + a.kb}), {w:0, n:0, kb:0});
+  const data = await api("guild", listParams({id}));
+  const rows = data.members, tot = data.totals, mx = Math.max(1, ...rows.map(a => Math.max(a.dmg, a.heal)));
   return `<a class="back" href="#/guilds">${x.back}</a><div class="phead">${emblem(id, "gi huge")}
-    <div><h2 class="vt" style="text-align:left;margin:0">${esc(data.guild.name)}</h2><div class="mut">${rows.length} ${x.members}</div></div>
+    <div><h2 class="vt" style="text-align:left;margin:0">${esc(data.guild.name)}</h2><div class="mut">${num(tot.mem)} ${x.members}</div></div>
     <div class="kgrid sm"><div class="kp"><div class="l">${x.wins}</div><div class="v">${cn(tot.w)}</div></div><div class="kp"><div class="l">${x.rate}</div><div class="v">${pct(tot.w, tot.n)}%</div></div><div class="kp"><div class="l">${x.kbL}</div><div class="v">${cn(tot.kb)}</div></div></div></div>
     ${filterBar()}` + table([[null,"#","ps0"],["name",x.player],["w",x.wins,"n"],["n",x.played,"n"],["rate",x.rate,"n"],["kb",x.kbL,"n"],["kd",x.kd,"n"],["dmg",x.dmg],["heal",x.heal]],
-    {rows, total:rows.length}, (a, i) => `<tr>${posCell(i)}<td class="nmc">${icons(a)}${pname(a)}</td><td class="n gold"><b>${num(a.w)}</b></td><td class="n mut">${num(a.n)}</td><td class="n"><span class="wr">${pct(a.w, a.n)}%</span></td>
-      <td class="n">${num(a.kb)}</td><td class="n">${kd(a)}</td><td>${statBar(a.dmg, mx, "dm")}</td><td>${statBar(a.heal, mx, "hl")}</td></tr>`, 500);
+    {rows, total:tot.mem}, (a, i) => `<tr>${posCell(i)}<td class="nmc">${icons(a)}${pname(a)}</td><td class="n gold"><b>${num(a.w)}</b></td><td class="n mut">${num(a.n)}</td><td class="n"><span class="wr">${pct(a.w, a.n)}%</span></td>
+      <td class="n">${num(a.kb)}</td><td class="n">${kd(a)}</td><td>${statBar(a.dmg, mx, "dm")}</td><td>${statBar(a.heal, mx, "hl")}</td></tr>`);
 }
 
 // ---- classes ----
@@ -209,7 +226,7 @@ async function viewClasses() {
     <div class="clist"><div><span>${x.players}</span><b>${num(a.players)} <em>(${pct(a.players, tot)}%)</em></b></div><div><span>${x.played}</span><b>${cn(a.n)}</b></div>
     <div><span>${x.kbL} / ${x.perGame}</span><b>${(a.kb / a.n).toLocaleString(L, {maximumFractionDigits:1})}</b></div><div><span>${x.kd}</span><b>${kd(a)}</b></div></div>
     <div class="cbars"><span class="lbl">${x.dmg} / ${x.perGame}</span>${statBar(a.dmg / a.n, mxD, "dm")}<span class="lbl">${x.heal} / ${x.perGame}</span>${statBar(a.heal / a.n, mxD, "hl")}</div></div>`).join("");
-  const rt = races.map(a => `<tr><td><img class="ci" src="img/race/${a.k}-0.gif"><img class="ci" src="img/race/${a.k}-1.gif"> ${RACES[L][a.k]}</td><td>${facIcon(ALLY.includes(a.k) ? 1 : 0)}</td>
+  const rt = races.map(a => `<tr><td><img class="ci" src="img/race/${a.k}-0.gif" onerror="this.style.visibility='hidden'"><img class="ci" src="img/race/${a.k}-1.gif" onerror="this.style.visibility='hidden'"> ${RACES[L][a.k]}</td><td>${facIcon(ALLY.includes(a.k) ? 1 : 0)}</td>
     <td class="n">${num(a.players)}</td><td class="n mut">${cn(a.n)}</td><td class="n"><span class="wr">${pct(a.w, a.n)}%</span></td><td class="n">${(a.kb / a.n).toLocaleString(L, {maximumFractionDigits:1})}</td></tr>`).join("");
   return `<h2 class="vt">${t().nav[4]}</h2>${filterBar()}${cls.length ? `<div class="cards">${cards}</div>
     <div class="panel"><h2>${x.races}</h2><table class="dt"><tr><th>${x.races}</th><th></th><th class="n">${x.players}</th><th class="n">${x.played}</th><th class="n">${x.rate}</th><th class="n">${x.kbL} / ${x.perGame}</th></tr>${rt}</table></div>` : `<p class="mut ctr">${x.none}</p>`}`;

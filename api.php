@@ -16,7 +16,7 @@ header("Cache-Control: public, max-age=60");
 
 const PAGE_SIZE = 25;
 const ALLIANCE_RACES = [1, 3, 4, 7, 11];
-const BG_TYPES = [1, 2, 3, 7, 9, 30];
+const BG_TYPES = [1, 2, 3, 7, 9, 30, 108, 120];
 
 function fail($code, $message)
 {
@@ -418,18 +418,24 @@ function actionGuild()
   $types = "i" . $types;
   array_unshift($params, $id);
 
-  $members = typed(rows("
-    SELECT " . PLAYER_COLUMNS . "
+  $base = "
     FROM pvpstats_players p
     INNER JOIN pvpstats_battlegrounds b ON b.id = p.battleground_id
     INNER JOIN characters c ON c.guid = p.character_guid
     INNER JOIN guild_member gm ON gm.guid = p.character_guid AND gm.guildid = ?
-    WHERE $where
+    WHERE $where";
+
+  /* totals of the whole guild; the member list is paginated */
+  $totals = one("SELECT COUNT(DISTINCT p.character_guid) AS mem, COALESCE(SUM(p.winner), 0) AS w, COUNT(*) AS n,
+    COALESCE(SUM(p.score_killing_blows), 0) AS kb $base", $types, $params);
+
+  $members = typed(rows("
+    SELECT " . PLAYER_COLUMNS . " $base
     GROUP BY p.character_guid
     " . orderBy(PLAYER_SORT, "w") . "
-    LIMIT 500", $types, $params));
+    " . limit(), $types, $params));
 
-  return ["guild" => typed([$guild])[0], "members" => $members];
+  return ["guild" => typed([$guild])[0], "totals" => array_map("intval", $totals), "members" => $members];
 }
 
 function actionClasses()

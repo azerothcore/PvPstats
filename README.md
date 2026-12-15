@@ -73,6 +73,7 @@ these images the page shows a plain shield and the battleground short name inste
 Copy `config.php.dist` to `config.php` and fill in the database connection. The other settings are:
 
 - `$armory_url`: link to a character in your armory, with `{name}` and `{lang}` placeholders (blank: no link)
+- `$expansion`: `0` Classic, `1` TBC, `2` WotLK (default), `3` Cataclysm: battlegrounds, level brackets and races shown
 - `$cross_faction`: `true` if your battlegrounds are cross-faction (for example with mod-cfbg): names in class colors instead of faction colors
 - `$default_language`: `en`, `es`, `fr`, `de` or `it`
 - `$summary_top_players`, `$summary_top_guilds`: rows per column in the summary
@@ -98,7 +99,6 @@ Do you want to see PvPstats in action? [See who is using PvPstats](http://shinwo
 
 ## Screenshots
 
-![PvPstats Index](http://shinworld.altervista.org/PvPstats/img/index.png "PvPstats Index")
-![PvPstats BattleGround search](http://shinworld.altervista.org/PvPstats/img/battleground1.png "PvPstats BattleGround search")
-![PvPstats BattleGround score](http://shinworld.altervista.org/PvPstats/img/battleground2.png "PvPstats BattleGround score")
-![PvPstats Top100](http://shinworld.altervista.org/PvPstats/img/top100.png "PvPstats Top100")
+![PvPstats summary](docs/screenshots/summary.png "Summary")
+![PvPstats player page](docs/screenshots/player.png "Player page")
+![PvPstats battle page](docs/screenshots/battle.png "Battle page")

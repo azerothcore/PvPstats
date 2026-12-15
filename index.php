@@ -7,6 +7,7 @@ $settings = [
   /* {lang} and {name} are replaced by the page language and the character name */
   "armory" => isset($armory_url) ? $armory_url : "",
   "crossFaction" => !empty($cross_faction),
+  "expansion" => isset($expansion) ? max(0, min(3, (int)$expansion)) : 2,
 ];
 
 ?>
@@ -23,7 +24,7 @@ $settings = [
     <link href="assets/css/pvpstats.css" rel="stylesheet">
   </head>
 
-  <body class="<?= empty($cross_faction) ? "" : "cf" ?>">
+  <body>
     <div class="bar">
       <a class="logo" href="<?= htmlspecialchars($server_url) ?>"><?= htmlspecialchars($server_name) ?> · <span>PvPstats</span></a>
       <div class="lang" id="lang"></div>
