@@ -297,7 +297,7 @@ function actionPlayer()
   $totals = one("SELECT " . PLAYER_COLUMNS . " $base GROUP BY p.character_guid", $types, $params);
   $byBg = rows("SELECT b.type, SUM(p.winner) AS w, COUNT(*) AS n, SUM(p.score_killing_blows) AS kb $base GROUP BY b.type ORDER BY n DESC", $types, $params);
   $count = one("SELECT COUNT(*) AS n $base", $types, $params);
-  $battles = rows("SELECT b.id, b.type, UNIX_TIMESTAMP(b.date) AS ts, p.winner AS won, p.score_killing_blows AS kb $base ORDER BY b.date DESC " . limit(10), $types, $params);
+  $battles = rows("SELECT b.id, b.type, UNIX_TIMESTAMP(b.date) AS ts, p.winner AS won, b.winner_faction AS win, p.score_killing_blows AS kb $base ORDER BY b.date DESC " . limit(10), $types, $params);
 
   return [
     "info" => typed([$info])[0], "totals" => $totals ? typed([$totals])[0] : null,

@@ -74,6 +74,8 @@ const OBJ = {
       3:["Basen angegriffen","Basen verteidigt"],7:["Flaggen erobert"],9:["Verwüster zerstört","Tore zerstört"],30:["Basen angegriffen","Basen verteidigt"]},
   it:{1:["Cimiteri assaltati","Cimiteri difesi","Torri assaltate","Torri difese","Miniere conquistate"],2:["Bandiere catturate","Bandiere riportate"],
       3:["Basi assaltate","Basi difese"],7:["Bandiere catturate"],9:["Demolitori distrutti","Porte distrutte"],30:["Basi assaltate","Basi difese"]}};
+// Twin Peaks plays like Warsong Gulch and Battle for Gilneas like Arathi Basin
+for (const l in OBJ) { OBJ[l][108] = OBJ[l][2]; OBJ[l][120] = OBJ[l][3]; }
 
 // Class colors (the names come from T[lang].cls)
 const CLASS_COLOR = {1:"#C79C6E",2:"#F58CBA",3:"#ABD473",4:"#FFF569",5:"#E8E8E8",6:"#C41F3B",7:"#0070DE",8:"#69CCF0",9:"#9482C9",11:"#FF7D0A"};

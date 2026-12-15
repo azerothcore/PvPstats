@@ -65,7 +65,7 @@ pip install mpyq Pillow
 python tools/extract_client_assets.py "/path/to/WoW/Data"
 ```
 
-They are written to `data/`. Guild emblems also need the PHP GD extension (included in the Docker image). Without
+They are written to `data/` (the tool is tested with 3.3.5a clients). Guild emblems also need the PHP GD extension (included in the Docker image). Without
 these images the page shows a plain shield and the battleground short name instead.
 
 ### Settings

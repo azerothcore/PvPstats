@@ -157,7 +157,7 @@ async function viewPlayer(guid) {
    <div class="two"><div class="panel"><h2>${x.byBg}</h2><table class="dt"><tr><th>${x.bg}</th><th class="n">${x.played}</th><th class="n">${x.rate}</th><th class="n">${x.kbL}</th></tr>
     ${data.byBg.map(g => `<tr><td class="bgc">${bgThumb(g.type)}<span>${bgName(g.type)}</span></td><td class="n">${num(g.n)}</td><td class="n"><span class="wr">${pct(g.w, g.n)}%</span></td><td class="n">${num(g.kb)}</td></tr>`).join("")}</table></div>
    <div class="panel"><h2>${x.lastBattles}</h2><table class="dt"><tr><th>${x.date}</th><th>${x.bg}</th><th></th><th class="n">${x.kbL}</th></tr>${data.battles.map(b => `<tr class="click" onclick="location.hash='#/battle/${b.id}'"><td class="mut">${fmtDate(b.ts)}</td><td class="bgc">${bgThumb(b.type)}<span>${bgName(b.type)}</span></td>
-    <td>${b.won ? `<span class="res w">${x.won}</span>` : `<span class="res l">${x.lost}</span>`}</td><td class="n gold">${num(b.kb)}</td></tr>`).join("")}</table>
+    <td>${b.win == 2 ? `<span class="res">${facName(2)}</span>` : b.won ? `<span class="res w">${x.won}</span>` : `<span class="res l">${x.lost}</span>`}</td><td class="n gold">${num(b.kb)}</td></tr>`).join("")}</table>
     ${pager(S.lb, Math.ceil(data.battlesTotal / 10), "lb")}</div></div>`;
 }
 
