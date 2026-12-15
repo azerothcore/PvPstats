@@ -68,6 +68,14 @@ function getPlayerColorInBG($is_winner, $winner_faction, $guid)
   }
 }
 
+// Victories followed by the win rate over all the battlegrounds played
+function formatVictories($victories, $played)
+{
+  $rate = $played > 0 ? round($victories * 100 / $played) : 0;
+
+  return sprintf("%d <small style=\"color: #888;\">(%d%%)</small>", $victories, $rate);
+}
+
 function getGuildName($guildid)
 {
   global $db;
@@ -141,7 +149,8 @@ function getPlayersScores($time_cond, $level_cond, $type_cond)
   $query = sprintf("
     SELECT
       character_guid,
-      count(character_guid) AS `count`,
+      SUM(pvpstats_players.winner) AS `count`,
+      COUNT(*) AS `played`,
       COALESCE(NULLIF(characters.name,''), characters.deleteInfos_Name) AS `character_name`,
       characters.gender AS `character_gender`,
       characters.class AS `character_class`,
@@ -150,7 +159,6 @@ function getPlayersScores($time_cond, $level_cond, $type_cond)
     INNER JOIN pvpstats_battlegrounds ON pvpstats_players.battleground_id = pvpstats_battlegrounds.id 
     INNER JOIN characters ON pvpstats_players.character_guid = characters.guid 
     WHERE characters.deleteDate IS NULL 
-    AND pvpstats_players.winner = 1 
     %s %s %s %s %s",
                    $time_cond,
                    $level_cond,
@@ -183,13 +191,13 @@ function getPlayersScores($time_cond, $level_cond, $type_cond)
         $row['character_name']);
     }
 
-    printf("<tr><td>%d</td><td>%s</td><td style=\"min-width: 46px; padding-left: 0; padding-right: 0;\"><img src=\"img/class/%d.gif\"> <img src=\"img/race/%d-%d.gif\"></td><td>%d</td></tr>",
+    printf("<tr><td>%d</td><td>%s</td><td style=\"min-width: 46px; padding-left: 0; padding-right: 0;\"><img src=\"img/class/%d.gif\"> <img src=\"img/race/%d-%d.gif\"></td><td>%s</td></tr>",
            $position,
            $player_name,
            $row['character_class'],
            $row['character_race'],
            $row['character_gender'],
-           $row['count']);
+           formatVictories($row['count'], $row['played']));
 
     $prev_score = $row['count'];
   }
@@ -442,7 +450,8 @@ function getTop100Players()
   $query = sprintf("
     SELECT
         character_guid,
-        count(character_guid) AS `count`,
+        SUM(pvpstats_players.winner) AS `count`,
+        COUNT(*) AS `played`,
         COALESCE(NULLIF(characters.name,''), characters.deleteInfos_Name) AS `character_name`,
         characters.class AS `character_class`,
         characters.race AS `character_race`,
@@ -456,7 +465,7 @@ function getTop100Players()
     INNER JOIN guild_member ON guild_member.guid = pvpstats_players.character_guid 
     INNER JOIN guild ON guild_member.guildid = guild.guildid
     WHERE characters.deleteDate IS NULL 
-    AND pvpstats_players.winner = 1 %s LIMIT 0,100",
+    %s LIMIT 0,100",
                    $players_group_and_order);
 
   $result = $db->query($query);
@@ -503,7 +512,7 @@ function getTop100Players()
             <td style=\"min-width: 46px; padding-left: 0; padding-right: 0;\"><img src=\"img/class/%d.gif\"> <img src=\"img/race/%d-%d.gif\"></td>
             <td>%s</td>
             <td>%s</td>
-            <td>%d</td>
+            <td>%s</td>
         </tr>",
         $position,
         $player_name,
@@ -512,7 +521,7 @@ function getTop100Players()
         $row['character_gender'],
         $row['character_level'],
         $guild_name,
-        $row['count']);
+        formatVictories($row['count'], $row['played']));
 
       $prev_score = $row['count'];
     }
