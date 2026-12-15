@@ -40,21 +40,41 @@ It currently supports:
 
 But since this is a free and open source project, you are more than welcome to fork it and adapt to different emulator or game version.
 
-The web application currently displays the amount of **victories** of **factions**, **top 20 players** and **top 5 guilds** of:
+The web application shows, for **today**, the **last 7 days**, the **last 30 days** and **all time**, filtered by
+**level range** and by **battleground**:
 
-- **Current day**
-- **Last 7 days**
-- **Current month**
-- **Overall**
+- **Summary**: battles, players, killing blows and victories by team, with the top 10 players, top 5 guilds and most
+  played battlegrounds of each period
+- **Players**: full ranking with victories, win rate, killing blows, deaths, K/D, honorable kills, damage and healing,
+  sortable and searchable, with a page for every player (stats, results by battleground and last battles)
+- **Battles**: every battle with its winner and best player, and the full score of each team, including the
+  battleground objectives (flags, bases, towers...)
+- **Guilds**: guild ranking and the members of every guild, with their tabard emblem
+- **Classes**: win rate, popularity, killing blows, damage and healing of every class and race
 
-both **for all levels** and **for every level range (10-19, ... , 70-79, 80)**.
+It is available in English, Spanish, French, German and Italian, and works on desktop and mobile screens. The page
+reads its data from `api.php`, which returns JSON.
 
-It also displays:
+### Guild emblems and battleground images
 
-- **Detailed BattleGround scores informations** (battleground.php script)
-- **Top100 players and guilds** (top100.php script)
+Guild emblems and battleground thumbnails come from the game client and are not included in this repository.
+Extract them from your own 3.3.5a client (Python 3 needed):
 
-The web application uses the framework [Bootstrap](https://github.com/twbs/bootstrap) which makes it fully **responsive**, supporting **different window and screen sizes** (e.g. desktop, tablet, mobile, etc..). It also uses the [jQuery](https://github.com/jquery/jquery) and [Sortable](https://github.com/HubSpot/sortable) JavaScript Libraries.
+```
+pip install mpyq Pillow
+python tools/extract_client_assets.py "/path/to/WoW/Data"
+```
+
+They are written to `data/`. Guild emblems also need the PHP GD extension (included in the Docker image). Without
+these images the page shows a plain shield and the battleground short name instead.
+
+### Settings
+
+Copy `config.php.dist` to `config.php` and fill in the database connection. The other settings are:
+
+- `$armory_url`: link to a character in your armory, with `{name}` and `{lang}` placeholders (blank: no link)
+- `$default_language`: `en`, `es`, `fr`, `de` or `it`
+- `$summary_top_players`, `$summary_top_guilds`: rows per column in the summary
 
 The web application is secure against SQL-Injection attacks, tested with [sqlmap](https://github.com/sqlmapproject/sqlmap).
 
