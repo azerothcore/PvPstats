@@ -6,6 +6,7 @@ $settings = [
   "language" => isset($default_language) ? $default_language : "en",
   /* {lang} and {name} are replaced by the page language and the character name */
   "armory" => isset($armory_url) ? $armory_url : "",
+  "crossFaction" => !empty($cross_faction),
 ];
 
 ?>
@@ -18,11 +19,11 @@ $settings = [
     <title><?= htmlspecialchars($server_name) ?> PvPstats</title>
     <link rel="icon" href="icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Marcellus+SC&family=Roboto+Condensed:wght@400;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
     <link href="assets/css/pvpstats.css" rel="stylesheet">
   </head>
 
-  <body>
+  <body class="<?= empty($cross_faction) ? "" : "cf" ?>">
     <div class="bar">
       <a class="logo" href="<?= htmlspecialchars($server_url) ?>"><?= htmlspecialchars($server_name) ?> · <span>PvPstats</span></a>
       <div class="lang" id="lang"></div>

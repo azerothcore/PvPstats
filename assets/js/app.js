@@ -29,7 +29,9 @@ const bgName = type => BGT[type] ? t().bg[BGT[type][0]] : "?";
 const bgThumb = (type, big) => `<img class="bgt${big ? " big" : ""}" src="data/bg/${type}.jpg" alt="${BGT[type] ? BGT[type][1] : ""}" title="${esc(bgName(type))}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'ab sm',textContent:this.alt}))">`;
 const fmtDate = ts => new Date(ts * 1000).toLocaleString(L, {dateStyle:"medium", timeStyle:"short"});
 const icons = c => `<img class="ci" src="img/class/${c.class}.gif" title="${esc(t().cls[c.class])}"><img class="ci" src="img/race/${c.race}-${c.gender}.gif" title="${esc(RACES[L][c.race])}">`;
-const pname = c => `<a class="pl" href="#/player/${c.guid}" style="color:${CLASS_COLOR[c.class]}">${esc(c.name)}</a>`;
+// cross-faction servers color names by class; the others by the faction of the race
+const nameColor = c => CFG.crossFaction ? CLASS_COLOR[c.class] : `var(--${ALLY.includes(+c.race) ? "ally" : "horde"})`;
+const pname = c => `<a class="pl" href="#/player/${c.guid}" style="color:${nameColor(c)}">${esc(c.name)}</a>`;
 const emblem = (id, cls = "gi") => `<img class="${cls}" src="emblem.php?id=${id}" alt="" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'${cls} gi0'}))">`;
 const gname = (id, name) => id ? `<a class="gl" href="#/guild/${id}">${emblem(id)}<span>${esc(name)}</span></a>` : `<span class="mut">${u().noGuild}</span>`;
 const facIcon = f => `<img class="fi" src="img/${f == 1 ? "alliance" : "horde"}_min.png" alt="">`;
@@ -82,7 +84,7 @@ async function viewSummary() {
   const x = t();
   const w30 = data.periods["30d"].wins, pa = pct(w30.alliance, w30.alliance + w30.horde) || 50;
   document.getElementById("war").innerHTML = `<img src="img/alliance.png" alt="${x.a}"><div class="big" style="color:var(--ally)">${num(w30.alliance)}</div>
-    <div><div class="meter"><i style="width:${pa}%;background:var(--ally)"></i><i style="flex:1;background:var(--horde)"></i></div><div class="cap">${x.cap}</div></div>
+    <div><div class="meter"><i style="width:${pa}%;background:var(--ally)"></i><i style="flex:1;background:var(--horde)"></i></div><div class="cap">${CFG.crossFaction ? x.cap : x.cap.split(" · ").slice(0, 2).join(" · ")}</div></div>
     <div class="big" style="color:var(--horde)">${num(w30.horde)}</div><img src="img/horde.png" alt="${x.h}">`;
 
   return `<div class="cols">${PERIODS.map((period, k) => {
@@ -92,7 +94,7 @@ async function viewSummary() {
       <div class="kpis"><div class="kp"><div class="l">${x.kp[0]}</div><div class="v">${num(d.battles)}</div></div><div class="kp"><div class="l">${x.kp[1]}</div><div class="v">${num(d.players)}</div></div>
       <div class="kp"><div class="l">${x.kp[2]}</div><div class="v">${num(d.kb)}</div></div><div class="kp"><div class="l">${x.kp[3]}</div><div class="v"><span style="color:var(--ally)">${num(d.wins.alliance)}</span> / <span style="color:var(--horde)">${num(d.wins.horde)}</span></div></div></div>
       <h3>${x.top}</h3>${P.map((p, i) => `<div class="pr" title="${esc(x.cls[p.class])}">
-        <div class="l1"><span class="md m${i + 1}">${i + 1}</span>${icons(p)}<a class="pnm" href="#/player/${p.guid}" onclick="S.p=${k}" style="color:${CLASS_COLOR[p.class]}">${esc(p.name)}</a><b class="wv">${cn(p.w)}</b><span class="wr">${pct(p.w, p.n)}%</span></div>
+        <div class="l1"><span class="md m${i + 1}">${i + 1}</span>${icons(p)}<a class="pnm" href="#/player/${p.guid}" onclick="S.p=${k}" style="color:${nameColor(p)}">${esc(p.name)}</a><b class="wv">${cn(p.w)}</b><span class="wr">${pct(p.w, p.n)}%</span></div>
         <div class="l2"><span class="cell"><small>${x.st[0]}</small><b>${cn(p.kb)}</b></span><span class="cell"><small>K/D</small><b>${kd(p)}</b></span>
           <span class="cell mt dm" title="${x.st[1]}"><small>⚔ ${fm(p.dmg)}</small><span class="trk"><i style="width:${p.dmg * 100 / mx}%"></i></span></span>
           <span class="cell mt hl" title="${x.st[2]}"><small>✚ ${fm(p.heal)}</small><span class="trk"><i style="width:${p.heal * 100 / mx}%"></i></span></span></div></div>`).join("") || `<p class="mut">${u().none}</p>`}
@@ -122,7 +124,7 @@ async function viewPlayer(guid) {
   const per = v => `${(v / n).toLocaleString(L, {maximumFractionDigits:1})} ${x.perBattle}`;
   return `<a class="back" href="#/players">${x.back}</a>
    <div class="phead"><img class="ci huge" src="img/class/${c.class}.gif"><img class="ci huge" src="img/race/${c.race}-${c.gender}.gif">
-    <div><h2 class="vt" style="text-align:left;margin:0;color:${CLASS_COLOR[c.class]}">${esc(c.name)}</h2><div class="mut">${x.level80} ${c.level} · ${RACES[L][c.race]} · ${t().cls[c.class]}</div><div>${gname(c.guild, c.guild_name)}</div></div>${armoryBtn(c, true)}</div>
+    <div><h2 class="vt" style="text-align:left;margin:0;color:${nameColor(c)}">${esc(c.name)}</h2><div class="mut">${x.level80} ${c.level} · ${RACES[L][c.race]} · ${t().cls[c.class]}</div><div>${gname(c.guild, c.guild_name)}</div></div>${armoryBtn(c, true)}</div>
    ${filterBar()}
    <div class="pstats">
     <div class="panel"><h2>${x.results}</h2><div class="res3"><svg class="ring" viewBox="0 0 100 100"><circle cx="50" cy="50" r="42"/><circle class="on" cx="50" cy="50" r="42" stroke-dasharray="${C * rate / 100} ${C}"/>

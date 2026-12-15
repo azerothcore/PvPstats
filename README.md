@@ -73,6 +73,7 @@ these images the page shows a plain shield and the battleground short name inste
 Copy `config.php.dist` to `config.php` and fill in the database connection. The other settings are:
 
 - `$armory_url`: link to a character in your armory, with `{name}` and `{lang}` placeholders (blank: no link)
+- `$cross_faction`: `true` if your battlegrounds are cross-faction (for example with mod-cfbg): names in class colors instead of faction colors
 - `$default_language`: `en`, `es`, `fr`, `de` or `it`
 - `$summary_top_players`, `$summary_top_guilds`: rows per column in the summary
 

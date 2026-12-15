@@ -6,10 +6,16 @@ $server_name = "AzerothCore";
 # Your server url
 $server_url = "http://www.azerothcore.org/";
 
-# Your server armory url for a character (set it blank if you don't have it)
+# Your server armory url for a character (leave it blank if you don't have one: no armory button is shown)
 # {name} is replaced by the character name and {lang} by the page language (en, es, fr, de, it)
-# Example (ChromieCraft): "https://chromiecraft.com/{lang}/armory/?character/ChromieCraft/{name}"
-$armory_url = "http://www.yourserver.org/armory/character.php?n={name}";
+# Example: "https://www.yourserver.org/{lang}/armory/?character/{name}"
+$armory_url = "";
+
+# Cross-faction battlegrounds (for example with the mod-cfbg module)
+#   false = players fight for the faction of their race: names in faction colors
+#   true  = players can fight for either faction: names in class colors and guilds
+#           with members of both factions are not tied to one faction
+$cross_faction = false;
 
 # Default language of the page: en, es, fr, de or it (visitors can change it)
 $default_language = "en";
