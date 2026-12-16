@@ -25,7 +25,7 @@ $cross_faction = false;
 # Default language of the page: en, es, fr, de or it (visitors can change it)
 $default_language = "en";
 
-# Number of players and guilds shown in each column of the summary
+# Number of players and guilds shown in each column of the summary (0 guilds hides them)
 $summary_top_players = 10;
 $summary_top_guilds = 5;
 

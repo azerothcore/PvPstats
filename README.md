@@ -67,6 +67,7 @@ python tools/extract_client_assets.py "/path/to/WoW/Data"
 
 They are written to `data/` (the tool is tested with 3.3.5a clients). Guild emblems also need the PHP GD extension (included in the Docker image). Without
 these images the page shows a plain shield and the battleground short name instead.
+Generated emblems are cached in `data/cache`: empty it after extracting the images again.
 
 ### Settings
 
@@ -76,7 +77,7 @@ Copy `config.php.dist` to `config.php` and fill in the database connection. The 
 - `$expansion`: `0` Classic, `1` TBC, `2` WotLK (default), `3` Cataclysm: battlegrounds, level brackets and races shown
 - `$cross_faction`: `true` if your battlegrounds are cross-faction (for example with mod-cfbg): names in class colors instead of faction colors
 - `$default_language`: `en`, `es`, `fr`, `de` or `it`
-- `$summary_top_players`, `$summary_top_guilds`: rows per column in the summary
+- `$summary_top_players`, `$summary_top_guilds`: rows per column in the summary; `$summary_top_guilds = 0` (or the old `$show_guilds = 0`) hides the guilds of the summary
 
 The web application is secure against SQL-Injection attacks, tested with [sqlmap](https://github.com/sqlmapproject/sqlmap).
 

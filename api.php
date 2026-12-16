@@ -18,6 +18,9 @@ const PAGE_SIZE = 25;
 const ALLIANCE_RACES = [1, 3, 4, 7, 11];
 const BG_TYPES = [1, 2, 3, 7, 9, 30, 108, 120];
 
+/* rankings and guild pages leave out deleted characters, as the old pages did; battle pages keep them */
+const ACTIVE = " AND c.deleteDate IS NULL";
+
 function fail($code, $message)
 {
   global $debug;
@@ -182,10 +185,13 @@ function guildNames($ids)
 
 function actionSummary()
 {
-  global $summary_top_players, $summary_top_guilds;
+  global $summary_top_players, $summary_top_guilds, $show_guilds;
 
   $summary_top_players = isset($summary_top_players) ? $summary_top_players : 10;
   $summary_top_guilds = isset($summary_top_guilds) ? $summary_top_guilds : 5;
+  /* $show_guilds = 0 of the old configuration still hides the guilds of the summary */
+  if (isset($show_guilds) && !$show_guilds)
+    $summary_top_guilds = 0;
 
   $out = ["periods" => []];
 
@@ -207,23 +213,24 @@ function actionSummary()
       FROM pvpstats_players p
       INNER JOIN pvpstats_battlegrounds b ON b.id = p.battleground_id
       INNER JOIN characters c ON c.guid = p.character_guid
-      WHERE $where
+      WHERE $where" . ACTIVE . "
       GROUP BY p.character_guid
       HAVING w > 0
       ORDER BY w DESC, n ASC
       LIMIT " . (int)$summary_top_players, $types, $params);
 
-    $guilds = rows("
+    $guilds = $summary_top_guilds > 0 ? typed(rows("
       SELECT g.guildid AS id, g.name, SUM(p.winner) AS w
       FROM pvpstats_players p
       INNER JOIN pvpstats_battlegrounds b ON b.id = p.battleground_id
+      INNER JOIN characters c ON c.guid = p.character_guid
       INNER JOIN guild_member gm ON gm.guid = p.character_guid
       INNER JOIN guild g ON g.guildid = gm.guildid
-      WHERE $where
+      WHERE $where" . ACTIVE . "
       GROUP BY g.guildid
       HAVING w > 0
       ORDER BY w DESC
-      LIMIT " . (int)$summary_top_guilds, $types, $params);
+      LIMIT " . (int)$summary_top_guilds, $types, $params)) : null;
 
     $bgs = rows("SELECT b.type, COUNT(*) AS n FROM pvpstats_battlegrounds b WHERE $where GROUP BY b.type ORDER BY n DESC LIMIT 5", $types, $params);
 
@@ -238,7 +245,7 @@ function actionSummary()
 
     $out["periods"][$period] = [
       "battles" => (int)$totals["battles"], "players" => (int)$totals["players"], "kb" => (int)$totals["kb"],
-      "wins" => $wins, "top" => typed($players), "guilds" => typed($guilds), "bgs" => typed($bgs),
+      "wins" => $wins, "top" => typed($players), "guilds" => $guilds, "bgs" => typed($bgs),
     ];
   }
 
@@ -262,7 +269,7 @@ function actionPlayers()
     INNER JOIN pvpstats_battlegrounds b ON b.id = p.battleground_id
     INNER JOIN characters c ON c.guid = p.character_guid
     LEFT JOIN guild_member gm ON gm.guid = p.character_guid
-    WHERE $where";
+    WHERE $where" . ACTIVE;
 
   $total = one("SELECT COUNT(DISTINCT p.character_guid) AS n $base", $types, $params);
 
@@ -286,7 +293,8 @@ function actionPlayer()
     LEFT JOIN guild g ON g.guildid = gm.guildid
     WHERE c.guid = ?", "i", [$guid]);
 
-  if (!$info)
+  /* only players of the PvPstats data have a profile, not every character of the database */
+  if (!$info || !one("SELECT 1 AS x FROM pvpstats_players WHERE character_guid = ? LIMIT 1", "i", [$guid]))
     fail(404, "Player not found");
 
   list($where, $types, $params) = bgFilter();
@@ -367,9 +375,10 @@ function actionGuilds()
   $base = "
     FROM pvpstats_players p
     INNER JOIN pvpstats_battlegrounds b ON b.id = p.battleground_id
+    INNER JOIN characters c ON c.guid = p.character_guid
     INNER JOIN guild_member gm ON gm.guid = p.character_guid
     INNER JOIN guild g ON g.guildid = gm.guildid
-    WHERE $where";
+    WHERE $where" . ACTIVE;
 
   $total = one("SELECT COUNT(DISTINCT g.guildid) AS n $base", $types, $params);
 
@@ -394,7 +403,7 @@ function actionGuilds()
       INNER JOIN pvpstats_battlegrounds b ON b.id = p.battleground_id
       INNER JOIN guild_member gm ON gm.guid = p.character_guid AND gm.guildid IN ($ids)
       INNER JOIN characters c ON c.guid = p.character_guid
-      WHERE $where
+      WHERE $where" . ACTIVE . "
       GROUP BY gm.guildid, p.character_guid
       ORDER BY gm.guildid, w DESC", $types, $params) as $r)
       if (!isset($best[$r["id"]]))
@@ -423,7 +432,7 @@ function actionGuild()
     INNER JOIN pvpstats_battlegrounds b ON b.id = p.battleground_id
     INNER JOIN characters c ON c.guid = p.character_guid
     INNER JOIN guild_member gm ON gm.guid = p.character_guid AND gm.guildid = ?
-    WHERE $where";
+    WHERE $where" . ACTIVE;
 
   /* totals of the whole guild; the member list is paginated */
   $totals = one("SELECT COUNT(DISTINCT p.character_guid) AS mem, COALESCE(SUM(p.winner), 0) AS w, COUNT(*) AS n,

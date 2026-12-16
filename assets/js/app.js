@@ -116,7 +116,7 @@ async function viewSummary() {
         <div class="l2"><span class="cell"><small>${x.st[0]}</small><b>${cn(p.kb)}</b></span><span class="cell"><small>K/D</small><b>${kd(p)}</b></span>
           <span class="cell mt dm" title="${x.st[1]}"><small>⚔ ${fm(p.dmg)}</small><span class="trk"><i style="width:${p.dmg * 100 / mx}%"></i></span></span>
           <span class="cell mt hl" title="${x.st[2]}"><small>✚ ${fm(p.heal)}</small><span class="trk"><i style="width:${p.heal * 100 / mx}%"></i></span></span></div></div>`).join("") || `<p class="mut">${u().none}</p>`}
-      <h3>${x.guilds}</h3>${d.guilds.map((g, i) => `<div class="row"><span class="pos">${i + 1}</span>${emblem(g.id)}<a class="tx gl2" href="#/guild/${g.id}" onclick="S.p=${k}" title="${esc(g.name)}">${esc(g.name)}</a><span class="n gold">${cn(g.w)}</span></div>`).join("")}
+      ${d.guilds ? `<h3>${x.guilds}</h3>${d.guilds.map((g, i) => `<div class="row"><span class="pos">${i + 1}</span>${emblem(g.id)}<a class="tx gl2" href="#/guild/${g.id}" onclick="S.p=${k}" title="${esc(g.name)}">${esc(g.name)}</a><span class="n gold">${cn(g.w)}</span></div>`).join("")}` : ""}
       <h3>${x.bgs}</h3>${d.bgs.map(b => `<div class="row">${bgThumb(b.type)}<span class="tx">${bgName(b.type)}</span><span class="n mut">${num(b.n)}</span></div>`).join("")}</div>`;
   }).join("")}</div><p class="note">${x.note}</p>`;
 }
