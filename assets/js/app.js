@@ -73,7 +73,7 @@ function filterBar(opts = {}) {
   const seg = t().per.map((n, i) => `<button class="${S.p == i ? "on" : ""}" onclick="S.p=${i};S.page=0;S.lb=0;route()">${n}</button>`).join("");
   const br = `<select onchange="S.br=+this.value;S.page=0;S.lb=0;route()"><option value="0">${x.bracket}: ${x.all}</option>${Object.entries(BRACKET).map(([k, v]) => `<option value="${k}" ${S.br == k ? "selected" : ""}>${x.level} ${v}</option>`).join("")}</select>`;
   const ty = `<select onchange="S.type=+this.value;S.page=0;S.lb=0;route()"><option value="0">${x.bgAll}</option>${Object.keys(BGT).map(k => `<option value="${k}" ${S.type == k ? "selected" : ""}>${bgName(k)}</option>`).join("")}</select>`;
-  const q = opts.search ? `<input type="search" placeholder="${x.search}" value="${esc(S.q)}" oninput="clearTimeout(window.qt);window.qt=setTimeout(()=>{S.q=this.value;S.page=0;route(true)},300)">` : "";
+  const q = opts.search ? `<input type="search" placeholder="${x.search}" value="${esc(S.q)}" oninput="S.q=this.value;S.page=0;renderId++;clearTimeout(window.qt);window.qt=setTimeout(()=>route(true),300)">` : "";
   return `<div class="fbar"><div class="segs">${seg}</div>${br}${ty}${q}</div>`;
 }
 
@@ -250,7 +250,10 @@ async function route(keepFocus) {
   try {
     html = await (PAGES[view] || viewSummary)(arg ? +arg : undefined);
   } catch (e) {
-    html = `<p class="mut ctr">${u().none}</p>`;
+    // a failed request is not an empty result: keep the filters and offer a retry
+    const tab = VIEWS.indexOf(view);
+    html = (tab > 0 ? `<h2 class="vt">${t().nav[tab]}</h2>${filterBar({search:view == "players"})}` : "")
+      + `<p class="mut ctr">${u().err} <button onclick="route()">${u().retry}</button></p>`;
   }
   if (id != renderId)
     return; // a newer route() call finished first

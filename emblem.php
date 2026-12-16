@@ -93,7 +93,12 @@ if (!is_file($cache))
   if (!is_dir(dirname($cache)))
     @mkdir(dirname($cache), 0775, true);
 
-  if (!@imagepng($out, $cache))
+  /* written to a temporary file and renamed, so no request ever reads a half-written emblem */
+  $tmp = @tempnam(dirname($cache), "emblem_");
+  $ok = $tmp && @imagepng($out, $tmp) && @getimagesize($tmp) && @rename($tmp, $cache);
+  if ($tmp && is_file($tmp))
+    @unlink($tmp);
+  if (!$ok)
   {
     header("Content-Type: image/png");
     imagepng($out);
