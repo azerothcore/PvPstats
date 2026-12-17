@@ -40,7 +40,13 @@ It currently supports:
 
 But since this is a free and open source project, you are more than welcome to fork it and adapt to different emulator or game version.
 
-The web application shows, for **today**, the **last 7 days**, the **last 30 days** and **all time**, filtered by
+The web application has two themes, chosen with `$theme` in `config.php`:
+
+- `modern`: single page with summary, players, battles, guilds and classes, described below
+- `legacy`: the original PvPstats pages. It is also used when `$theme` is missing, so an existing `config.php` keeps
+  the look it had
+
+The modern theme shows, for **today**, the **last 7 days**, the **last 30 days** and **all time**, filtered by
 **level range** and by **battleground**:
 
 - **Summary**: battles, players, killing blows and victories by team, with the top 10 players, top 5 guilds and most
@@ -73,6 +79,8 @@ Generated emblems are cached in `data/cache`: empty it after extracting the imag
 
 Copy `config.php.dist` to `config.php` and fill in the database connection. The other settings are:
 
+- `$theme`: `modern` or `legacy` (see above). With `modern`, links to the old pages (`battleground.php?id=N`,
+  `guild.php?id=N`, `top100.php`) open the same page of the modern theme
 - `$armory_url`: link to a character in your armory, with `{name}` and `{lang}` placeholders (blank: no link)
 - `$expansion`: `0` Classic, `1` TBC, `2` WotLK (default), `3` Cataclysm: battlegrounds, level brackets and races shown
 - `$cross_faction`: `true` if your battlegrounds are cross-faction (for example with mod-cfbg): names in class colors instead of faction colors
