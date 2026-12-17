@@ -31,6 +31,26 @@ function getPlayerColorByRace(int $race): string
   return $color;
 }
 
+// SQL column with the number of factions among the members of `guild`
+function guildFactionsColumn(): string
+{
+  global $ALLIANCE_RACES;
+
+  return sprintf("(SELECT COUNT(DISTINCT gcharacters.race IN (%s))
+      FROM guild_member AS gmember
+      INNER JOIN characters AS gcharacters ON gcharacters.guid = gmember.guid
+      WHERE gmember.guildid = guild.guildid) AS guild_factions",
+    $ALLIANCE_RACES);
+}
+
+// Cross-faction guilds get the neutral color, the others the color of their faction
+function getGuildColor(int $factions, int $race): string
+{
+  global $none_color;
+
+  return $factions > 1 ? $none_color : getPlayerColorByRace($race);
+}
+
 function getPlayerColorByGuid(int $guid): string
 {
   global $db;
@@ -66,6 +86,14 @@ function getPlayerColorInBG($is_winner, $winner_faction, $guid)
     // and no character has changed its faction
     return getPlayerColorByGuid($guid);
   }
+}
+
+// Victories followed by the win rate over all the battlegrounds played
+function formatVictories($victories, $played)
+{
+  $rate = $played > 0 ? round($victories * 100 / $played) : 0;
+
+  return sprintf("%d <small style=\"color: #888;\">(%d%%)</small>", $victories, $rate);
 }
 
 function getGuildName($guildid)
@@ -124,6 +152,18 @@ function getFactionScores($time_cond, $level_cond, $type_cond)
   return $score;
 }
 
+function getArmoryUrl($name)
+{
+  global $armory_url;
+
+  $url = str_replace("{lang}", "en", $armory_url);
+
+  if (strpos($url, "{name}") !== false)
+    return str_replace("{name}", rawurlencode($name), $url);
+
+  return $url . $name;
+}
+
 function getPlayersScores($time_cond, $level_cond, $type_cond)
 {
   global $db, $limit, $players_group_and_order, $armory_url, $ALLIANCE, $HORDE, $ALLIANCE_RACES, $HORDE_RACES;
@@ -141,7 +181,8 @@ function getPlayersScores($time_cond, $level_cond, $type_cond)
   $query = sprintf("
     SELECT
       character_guid,
-      count(character_guid) AS `count`,
+      SUM(pvpstats_players.winner) AS `count`,
+      COUNT(*) AS `played`,
       COALESCE(NULLIF(characters.name,''), characters.deleteInfos_Name) AS `character_name`,
       characters.gender AS `character_gender`,
       characters.class AS `character_class`,
@@ -150,7 +191,6 @@ function getPlayersScores($time_cond, $level_cond, $type_cond)
     INNER JOIN pvpstats_battlegrounds ON pvpstats_players.battleground_id = pvpstats_battlegrounds.id 
     INNER JOIN characters ON pvpstats_players.character_guid = characters.guid 
     WHERE characters.deleteDate IS NULL 
-    AND pvpstats_players.winner = 1 
     %s %s %s %s %s",
                    $time_cond,
                    $level_cond,
@@ -176,20 +216,19 @@ function getPlayersScores($time_cond, $level_cond, $type_cond)
         getPlayerColorByRace($row['character_race']),
         $row['character_name']);
     } else {
-      $player_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s%s\"><strong>%s</strong></a>",
+      $player_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s\"><strong>%s</strong></a>",
         getPlayerColorByRace($row['character_race']),
-        $armory_url,
-        $row['character_name'],
+        getArmoryUrl($row['character_name']),
         $row['character_name']);
     }
 
-    printf("<tr><td>%d</td><td>%s</td><td style=\"min-width: 46px; padding-left: 0; padding-right: 0;\"><img src=\"img/class/%d.gif\"> <img src=\"img/race/%d-%d.gif\"></td><td>%d</td></tr>",
+    printf("<tr><td>%d</td><td>%s</td><td style=\"min-width: 46px; padding-left: 0; padding-right: 0;\"><img src=\"img/class/%d.gif\"> <img src=\"img/race/%d-%d.gif\"></td><td>%s</td></tr>",
            $position,
            $player_name,
            $row['character_class'],
            $row['character_race'],
            $row['character_gender'],
-           $row['count']);
+           formatVictories($row['count'], $row['played']));
 
     $prev_score = $row['count'];
   }
@@ -218,7 +257,8 @@ function getGuildsScores($time_cond, $level_cond, $type_cond, $top100 = false)
            guild.name,
            COUNT(guild.name),
            guild.guildid,
-           lcharacters.race AS leader_race
+           lcharacters.race AS leader_race,
+           %s
     FROM pvpstats_players 
     INNER JOIN pvpstats_battlegrounds ON pvpstats_players.battleground_id = pvpstats_battlegrounds.id 
     AND pvpstats_players.winner = 1
@@ -228,6 +268,7 @@ function getGuildsScores($time_cond, $level_cond, $type_cond, $top100 = false)
     AND characters.deleteDate IS NULL 
     INNER JOIN characters AS lcharacters ON lcharacters.guid = guild.leaderguid 
     %s %s %s %s %s",
+                   guildFactionsColumn(),
                    $time_cond,
                    $level_cond,
                    $type_cond,
@@ -249,11 +290,11 @@ function getGuildsScores($time_cond, $level_cond, $type_cond, $top100 = false)
 
     if (!(isset($guild_armory_url)) || $guild_armory_url == "") {
       $guild_name = sprintf("<span style=\"color: %s; \"><strong>%s</strong></a>",
-                          getPlayerColorByRace($row['leader_race']),
+                          getGuildColor($row['guild_factions'], $row['leader_race']),
                           $row[0]);
     } else {
       $guild_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s%d\"><strong>%s</strong></a>",
-        getPlayerColorByRace($row['leader_race']),
+        getGuildColor($row['guild_factions'], $row['leader_race']),
         $guild_armory_url,
         $row[2],
         $row[0]);
@@ -288,7 +329,8 @@ function getGuildsMembers($battleground_id)
            guild.name, 
            COUNT(guild.name), 
            guild.guildid,
-           lcharacters.race AS leader_race
+           lcharacters.race AS leader_race,
+           %s
     FROM pvpstats_players 
     INNER JOIN pvpstats_battlegrounds ON pvpstats_players.battleground_id = pvpstats_battlegrounds.id 
     AND pvpstats_battlegrounds.id = %s 
@@ -298,6 +340,7 @@ function getGuildsMembers($battleground_id)
     AND characters.deleteDate IS NULL 
     INNER JOIN characters AS lcharacters ON lcharacters.guid = guild.leaderguid
     %s",
+                   guildFactionsColumn(),
                    $battleground_id,
                    $guilds_group_and_order);
 
@@ -316,11 +359,11 @@ function getGuildsMembers($battleground_id)
 
     if (!(isset($guild_armory_url)) || $guild_armory_url == "") {
       $guild_name = sprintf("<span style=\"color: %s; \"><strong>%s</strong></a>",
-        getPlayerColorByRace($row['leader_race']),
+        getGuildColor($row['guild_factions'], $row['leader_race']),
         $row[0]);
     } else {
       $guild_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s%s\"><strong>%s</strong></a>",
-        getPlayerColorByRace($row['leader_race']),
+        getGuildColor($row['guild_factions'], $row['leader_race']),
         $guild_armory_url,
         $row[2],
         $row[0]);
@@ -442,21 +485,24 @@ function getTop100Players()
   $query = sprintf("
     SELECT
         character_guid,
-        count(character_guid) AS `count`,
+        SUM(pvpstats_players.winner) AS `count`,
+        COUNT(*) AS `played`,
         COALESCE(NULLIF(characters.name,''), characters.deleteInfos_Name) AS `character_name`,
         characters.class AS `character_class`,
         characters.race AS `character_race`,
         characters.gender AS `character_gender`,
         characters.level AS character_level,
         guild.guildid AS guild_id,
-        guild.name AS guild_name
+        guild.name AS guild_name,
+        %s
     FROM pvpstats_players
     INNER JOIN pvpstats_battlegrounds ON pvpstats_players.battleground_id = pvpstats_battlegrounds.id
     INNER JOIN characters ON pvpstats_players.character_guid = characters.guid 
     INNER JOIN guild_member ON guild_member.guid = pvpstats_players.character_guid 
     INNER JOIN guild ON guild_member.guildid = guild.guildid
     WHERE characters.deleteDate IS NULL 
-    AND pvpstats_players.winner = 1 %s LIMIT 0,100",
+    %s LIMIT 0,100",
+                   guildFactionsColumn(),
                    $players_group_and_order);
 
   $result = $db->query($query);
@@ -477,20 +523,19 @@ function getTop100Players()
           getPlayerColorByRace($row['character_race']),
           $row['character_name']);
       } else {
-        $player_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s%s\"><strong>%s</strong></a>",
+        $player_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s\"><strong>%s</strong></a>",
           getPlayerColorByRace($row['character_race']),
-          $armory_url,
-          $row['character_name'],
+          getArmoryUrl($row['character_name']),
           $row['character_name']);
       }
 
       if (!(isset($guild_armory_url)) || $guild_armory_url == "") {
         $guild_name = sprintf("<span style=\"color: %s; \"><strong>%s</strong></a>",
-          getPlayerColorByRace($row['character_race']),
+          getGuildColor($row['guild_factions'], $row['character_race']),
           $row['guild_name']);
       } else {
         $guild_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s%s\"><strong>%s</strong></a>",
-          getPlayerColorByRace($row['character_race']),
+          getGuildColor($row['guild_factions'], $row['character_race']),
           $guild_armory_url,
           $row['guild_id'],
           $row['guild_name']);
@@ -503,7 +548,7 @@ function getTop100Players()
             <td style=\"min-width: 46px; padding-left: 0; padding-right: 0;\"><img src=\"img/class/%d.gif\"> <img src=\"img/race/%d-%d.gif\"></td>
             <td>%s</td>
             <td>%s</td>
-            <td>%d</td>
+            <td>%s</td>
         </tr>",
         $position,
         $player_name,
@@ -512,7 +557,7 @@ function getTop100Players()
         $row['character_gender'],
         $row['character_level'],
         $guild_name,
-        $row['count']);
+        formatVictories($row['count'], $row['played']));
 
       $prev_score = $row['count'];
     }

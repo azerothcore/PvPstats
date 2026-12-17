@@ -2,6 +2,13 @@
 
 require_once("config.php");
 
+if (isset($theme) && in_array($theme, ["modern", "modern-chromie"], true))
+{
+  // page of the legacy theme: open the same page in the modern one
+  header("Location: index.php#/" . (isset($_GET['id']) && is_numeric($_GET['id']) ? "guild/" . intval($_GET['id']) : "guilds"));
+  exit;
+}
+
 if (isset($_GET['id']) && is_numeric($_GET['id']))
 {
     $guildId = intval(mysqli_real_escape_string($db, $_GET['id']));
@@ -26,7 +33,8 @@ function getGuildPlayers()
 
     $query = sprintf("SELECT 
                         character_guid, 
-                        count(character_guid) AS `count`, 
+                        SUM(pvpstats_players.winner) AS `count`,
+                        COUNT(*) AS `played`,
                         COALESCE(NULLIF(characters.name,''), characters.deleteInfos_Name) AS `character_name`,
                         characters.class AS `character_class`,
                         characters.race AS `character_race`,
@@ -34,7 +42,7 @@ function getGuildPlayers()
                         characters.level AS `character_level`,
                         characters.totalKills AS `character_totalKills`
                     FROM pvpstats_players 
-                    INNER JOIN pvpstats_battlegrounds ON pvpstats_players.battleground_id = pvpstats_battlegrounds.id AND pvpstats_players.winner = 1 
+                    INNER JOIN pvpstats_battlegrounds ON pvpstats_players.battleground_id = pvpstats_battlegrounds.id 
                     INNER JOIN characters ON pvpstats_players.character_guid = characters.guid AND characters.deleteDate IS NULL 
                     INNER JOIN guild_member ON guild_member.guid = characters.guid AND guild_member.guildid = %d
                     %s LIMIT 0,100",
@@ -67,7 +75,7 @@ function getGuildPlayers()
                 <td style=\"min-width: 46px; padding-left: 0; padding-right: 0;\"><img src=\"img/class/%d.gif\"> <img src=\"img/race/%d-%d.gif\"></td>
                 <td>%s</td>
                 <td>%d</td>
-                <td><strong>%d</strong></td>
+                <td><strong>%s</strong></td>
             </tr>",
             $position,
             $player_name,
@@ -76,7 +84,7 @@ function getGuildPlayers()
             $row['character_gender'],
             $row['character_level'],
             $row['character_totalKills'],
-            $row['count']
+            formatVictories($row['count'], $row['played'])
         );
 
         $prev_score = $row['count'];

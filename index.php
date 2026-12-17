@@ -1,6 +1,13 @@
 <?php
 
 require_once("config.php");
+
+if (isset($theme) && in_array($theme, ["modern", "modern-chromie"], true))
+{
+  require_once("modern.php");
+  exit;
+}
+
 require_once("variables.php");
 require_once("functions.php");
 require_once("factionScores.php");
