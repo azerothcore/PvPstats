@@ -1,7 +1,10 @@
 <?php
 
-// modern theme, loaded by index.php when $theme is "modern"
+// modern theme, loaded by index.php when $theme is "modern" or "modern-chromie" (same page, other colors and fonts)
 require_once("config.php");
+
+$chromie = isset($theme) && $theme == "modern-chromie";
+$fonts = $chromie ? "family=Marcellus+SC&family=Roboto+Condensed:wght@400;700" : "family=Inter:wght@400;600;700";
 
 $settings = [
   "language" => isset($default_language) ? $default_language : "en",
@@ -21,8 +24,11 @@ $settings = [
     <title><?= htmlspecialchars($server_name) ?> PvPstats</title>
     <link rel="icon" href="icon.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?<?= $fonts ?>&display=swap" rel="stylesheet">
     <link href="assets/css/pvpstats.css" rel="stylesheet">
+    <?php if ($chromie) { ?>
+    <link href="assets/css/modern-chromie.css" rel="stylesheet">
+    <?php } ?>
   </head>
 
   <body>

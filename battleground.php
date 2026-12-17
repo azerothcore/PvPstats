@@ -2,7 +2,7 @@
 
 require_once("config.php");
 
-if (isset($theme) && $theme == "modern")
+if (isset($theme) && in_array($theme, ["modern", "modern-chromie"], true))
 {
   // page of the legacy theme: open the same page in the modern one
   header("Location: index.php#/" . (isset($_GET['id']) && is_numeric($_GET['id']) ? "battle/" . intval($_GET['id']) : "battles"));

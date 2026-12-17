@@ -8,6 +8,7 @@ $server_url = "http://www.azerothcore.org/";
 
 # Theme of the web interface
 #   "modern" = single page with players, battles, guilds and classes sections
+#   "modern-chromie" = the modern theme with the colors and fonts of ChromieCraft
 #   "legacy" = the original PvPstats pages (also used when this setting is missing)
 $theme = "modern";
 
@@ -21,7 +22,7 @@ $armory_url = "";
 #   0 = Classic, 1 = TBC, 2 = WotLK, 3 = Cataclysm
 $expansion = 2;
 
-# ---- Settings of the modern theme ----
+# ---- Settings of the modern and modern-chromie themes ----
 
 # Cross-faction battlegrounds (for example with the mod-cfbg module)
 #   false = players fight for the faction of their race: names in faction colors
