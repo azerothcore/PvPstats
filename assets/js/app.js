@@ -1,5 +1,5 @@
 // PvPstats web interface: summary, players, battles, guilds, classes and the player/battle/guild pages.
-// Data comes from api.php; texts from i18n.js; settings from window.PVPSTATS (index.php).
+// Data comes from api.php; texts from i18n.js; settings from window.PVPSTATS (modern.php).
 
 const CFG = window.PVPSTATS;
 // battlegrounds, level brackets and races of the configured expansion (0 Classic, 1 TBC, 2 WotLK, 3 Cataclysm)

@@ -11,11 +11,13 @@
 
 require_once("config.php");
 
+/* since PHP 8.1 mysqli throws exceptions by default: return false instead, so every query error goes through fail() */
+mysqli_report(MYSQLI_REPORT_OFF);
+
 header("Content-Type: application/json; charset=utf-8");
-header("Cache-Control: public, max-age=60");
+header("Cache-Control: no-store"); // errors are never cached; good answers are, see the end of the file
 
 const PAGE_SIZE = 25;
-const ALLIANCE_RACES = [1, 3, 4, 7, 11];
 const BG_TYPES = [1, 2, 3, 7, 9, 30, 108, 120];
 
 /* rankings and guild pages leave out deleted characters, as the old pages did; battle pages keep them */
@@ -61,6 +63,9 @@ function rows($sql, $types = "", $params = [])
     fail(500, $stmt->error);
 
   $result = $stmt->get_result();
+  if (!$result)
+    fail(500, $stmt->error);
+
   $out = [];
   while ($row = $result->fetch_assoc())
     $out[] = $row;
@@ -129,7 +134,8 @@ function orderBy($allowed, $default)
 
 function page()
 {
-  return max(0, intParam("page"));
+  /* the limit keeps the offset of the query inside the integer range */
+  return min(1000000, intParam("page"));
 }
 
 function limit($size = PAGE_SIZE)
@@ -475,4 +481,9 @@ $action = param("action");
 if (!isset($actions[$action]))
   fail(400, "Unknown action");
 
-echo json_encode(call_user_func($actions[$action]), JSON_UNESCAPED_UNICODE);
+$json = json_encode(call_user_func($actions[$action]), JSON_UNESCAPED_UNICODE);
+if ($json === false)
+  fail(500, json_last_error_msg());
+
+header("Cache-Control: public, max-age=60");
+echo $json;

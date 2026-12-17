@@ -47,8 +47,8 @@ The web application has three themes, chosen with `$theme` in `config.php`:
 - `legacy`: the original PvPstats pages. It is also used when `$theme` is missing, so an existing `config.php` keeps
   the look it had
 
-The modern theme shows, for **today**, the **last 7 days**, the **last 30 days** and **all time**, filtered by
-**level range** and by **battleground**:
+The modern theme shows data for **today**, the **last 7 days**, the **last 30 days** and **all time**. The summary has
+the four periods side by side; the other sections are filtered by period, **level range** and **battleground**:
 
 - **Summary**: battles, players, killing blows and victories by team, with the top 10 players, top 5 guilds and most
   played battlegrounds of each period
