@@ -58,7 +58,7 @@ require_once("factionScores.php");
           The statistics count the amount of victories in &nbsp;
           <form method="GET">
             <?php if (isset($_GET['level'])) { ?>
-            <input type="hidden" name="level" value="<?= $_GET['level'] ?>">
+            <input type="hidden" name="level" value="<?= $level ?>">
             <?php } ?>
             <select name="type" onChange='this.form.submit()'>
               <option value="0">All</option>
