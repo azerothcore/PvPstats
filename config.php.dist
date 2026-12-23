@@ -75,6 +75,8 @@ $additional_statistics = 1;
 # - for Windows and macOS: "host.docker.internal"
 # - for Linux: "172.17.0.1"
 # NOTE: when using containers, make sure MySQL accepts connections from the container IP
+# since PHP 8.1 mysqli throws exceptions by default: turned off, so a failed connection shows the error below
+mysqli_report(MYSQLI_REPORT_OFF);
 $db = new mysqli("127.0.0.1","root","password","characters", 3306);
 
 # Charset (you can set it blank if you want to maintain your default charset)
@@ -89,7 +91,7 @@ if (mysqli_connect_error())
   die('Connect Error (' . mysqli_connect_errno() . ') '
       . mysqli_connect_error());
 
-if (isset($charset) || $charset == "")
+if (!empty($charset))
   $db->set_charset($charset);
 
 if ($expansion < 0 || $expansion > 3)
