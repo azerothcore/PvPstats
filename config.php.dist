@@ -10,7 +10,7 @@ $server_url = "http://www.azerothcore.org/";
 #   "modern" = single page with players, battles, guilds and classes sections
 #   "modern-chromie" = the modern theme with the colors and fonts of ChromieCraft
 #   "legacy" = the original PvPstats pages (also used when this setting is missing)
-$theme = "modern";
+$theme = "legacy";
 
 # Your server armory url for a character (leave it blank if you don't have one: no armory button is shown)
 # {name} is replaced by the character name and {lang} by the page language (en, es, fr, de, it)

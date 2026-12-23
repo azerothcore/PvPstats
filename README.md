@@ -44,7 +44,7 @@ The web application has three themes, chosen with `$theme` in `config.php`:
 
 - `modern`: single page with summary, players, battles, guilds and classes, described below
 - `modern-chromie`: the modern theme with the colors and fonts of ChromieCraft
-- `legacy`: the original PvPstats pages. It is also used when `$theme` is missing, so an existing `config.php` keeps
+- `legacy` (default): the original PvPstats pages. It is also used when `$theme` is missing, so an existing `config.php` keeps
   the look it had
 
 The modern theme shows data for **today**, the **last 7 days**, the **last 30 days** and **all time**. The summary has
