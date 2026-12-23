@@ -121,7 +121,8 @@ function bgFilter($period = null)
   return [implode(" AND ", $where), $types, $params];
 }
 
-/* ORDER BY from a whitelist of sortable columns. */
+/* ORDER BY from a whitelist of sortable columns. Paged lists append a unique column: rows with equal
+   values have no fixed order in SQL, so a page could repeat some and miss others. */
 function orderBy($allowed, $default)
 {
   $sort = param("sort", $default);
@@ -265,7 +266,9 @@ function actionPlayers()
   $q = param("q");
   if ($q !== "")
   {
-    $where .= " AND COALESCE(NULLIF(c.name, ''), c.deleteInfos_Name) LIKE ?";
+    /* names have a binary collation in AzerothCore: this one ignores case and accents. CONVERT keeps it valid
+       for name columns with another charset */
+    $where .= " AND CONVERT(COALESCE(NULLIF(c.name, ''), c.deleteInfos_Name) USING utf8mb4) COLLATE utf8mb4_unicode_ci LIKE ?";
     $types .= "s";
     $params[] = "%" . addcslashes($q, "%_\\") . "%";
   }
@@ -283,7 +286,7 @@ function actionPlayers()
     SELECT " . PLAYER_COLUMNS . ", gm.guildid AS guild
     $base
     GROUP BY p.character_guid
-    " . orderBy(PLAYER_SORT, "w") . ", n ASC
+    " . orderBy(PLAYER_SORT, "w") . ", n ASC, p.character_guid
     " . limit(), $types, $params));
 
   return ["total" => (int)$total["n"], "rows" => $list, "guilds" => guildNames(array_column($list, "guild"))];
@@ -311,7 +314,7 @@ function actionPlayer()
   $totals = one("SELECT " . PLAYER_COLUMNS . " $base GROUP BY p.character_guid", $types, $params);
   $byBg = rows("SELECT b.type, SUM(p.winner) AS w, COUNT(*) AS n, SUM(p.score_killing_blows) AS kb $base GROUP BY b.type ORDER BY n DESC", $types, $params);
   $count = one("SELECT COUNT(*) AS n $base", $types, $params);
-  $battles = rows("SELECT b.id, b.type, UNIX_TIMESTAMP(b.date) AS ts, p.winner AS won, b.winner_faction AS win, p.score_killing_blows AS kb $base ORDER BY b.date DESC " . limit(10), $types, $params);
+  $battles = rows("SELECT b.id, b.type, UNIX_TIMESTAMP(b.date) AS ts, p.winner AS won, b.winner_faction AS win, p.score_killing_blows AS kb $base ORDER BY b.date DESC, b.id DESC " . limit(10), $types, $params);
 
   return [
     "info" => typed([$info])[0], "totals" => $totals ? typed([$totals])[0] : null,
@@ -330,7 +333,7 @@ function actionBattles()
            (SELECT COUNT(*) FROM pvpstats_players p WHERE p.battleground_id = b.id) AS np
     FROM pvpstats_battlegrounds b
     WHERE $where
-    " . orderBy(["date" => "b.date", "name" => "b.type", "br" => "b.bracket_id", "win" => "b.winner_faction", "np" => "np"], "date") . "
+    " . orderBy(["date" => "b.date", "name" => "b.type", "br" => "b.bracket_id", "win" => "b.winner_faction", "np" => "np"], "date") . ", b.id DESC
     " . limit(), $types, $params));
 
   /* best player (most killing blows) of each listed battle */
@@ -394,7 +397,7 @@ function actionGuilds()
            SUM(p.score_damage_done) AS dmg, SUM(p.score_healing_done) AS heal
     $base
     GROUP BY g.guildid
-    " . orderBy(["name" => "g.name", "mem" => "mem", "w" => "w", "n" => "n", "rate" => "SUM(p.winner) / COUNT(*)", "kb" => "kb", "dmg" => "dmg", "heal" => "heal"], "w") . "
+    " . orderBy(["name" => "g.name", "mem" => "mem", "w" => "w", "n" => "n", "rate" => "SUM(p.winner) / COUNT(*)", "kb" => "kb", "dmg" => "dmg", "heal" => "heal"], "w") . ", g.guildid
     " . limit(), $types, $params));
 
   /* best player (most victories) of each listed guild */
@@ -447,7 +450,7 @@ function actionGuild()
   $members = typed(rows("
     SELECT " . PLAYER_COLUMNS . " $base
     GROUP BY p.character_guid
-    " . orderBy(PLAYER_SORT, "w") . "
+    " . orderBy(PLAYER_SORT, "w") . ", p.character_guid
     " . limit(), $types, $params));
 
   return ["guild" => typed([$guild])[0], "totals" => array_map("intval", $totals), "members" => $members];
