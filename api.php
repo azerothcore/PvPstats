@@ -9,13 +9,24 @@
  * Every value that comes from the request is either whitelisted or bound as a parameter.
  */
 
-require_once("config.php");
-
-/* since PHP 8.1 mysqli throws exceptions by default: return false instead, so every query error goes through fail() */
-mysqli_report(MYSQLI_REPORT_OFF);
-
 header("Content-Type: application/json; charset=utf-8");
 header("Cache-Control: no-store"); // errors are never cached; good answers are, see the end of the file
+
+/* since PHP 8.1 mysqli throws exceptions by default: return false instead, so every database error goes through fail() */
+mysqli_report(MYSQLI_REPORT_OFF);
+
+/* config.php stops with a plain text when the connection fails: replace it with the JSON error */
+ob_start();
+register_shutdown_function(function () {
+  if (mysqli_connect_errno())
+  {
+    ob_clean();
+    fail(500, mysqli_connect_error());
+  }
+});
+
+require_once("config.php");
+mysqli_report(MYSQLI_REPORT_OFF); // again, in case config.php turned it on
 
 const PAGE_SIZE = 25;
 const BG_TYPES = [1, 2, 3, 7, 9, 30, 108, 120];
