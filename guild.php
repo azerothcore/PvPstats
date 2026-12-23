@@ -2,6 +2,13 @@
 
 require_once("config.php");
 
+if (isset($theme) && in_array($theme, ["modern", "modern-chromie"], true))
+{
+  // page of the legacy theme: open the same page in the modern one
+  header("Location: index.php#/" . (isset($_GET['id']) && is_numeric($_GET['id']) ? "guild/" . intval($_GET['id']) : "guilds"));
+  exit;
+}
+
 if (isset($_GET['id']) && is_numeric($_GET['id']))
 {
     $guildId = intval(mysqli_real_escape_string($db, $_GET['id']));

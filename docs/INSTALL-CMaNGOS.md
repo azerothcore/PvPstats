@@ -16,3 +16,5 @@ git clone https://github.com/FrancescoBorzi/PvPstats.git
 4) Copy the file **config.php.dist** and rename the copy to **config.php**, then open and edit it properly (it's quite commented).
 
 Do not forget to set the parameters for database connections and your expansion.
+
+5) (Optional) Extract guild emblems and battleground images from your game client and enable the PHP GD extension: see [Guild emblems and battleground images](../README.md#guild-emblems-and-battleground-images).

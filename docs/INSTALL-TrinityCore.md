@@ -16,6 +16,8 @@ git clone https://github.com/FrancescoBorzi/PvPstats.git
 
 Do not forget to set the parameters for database connections and your expansion.
 
+5) (Optional) Extract guild emblems and battleground images from your game client and enable the PHP GD extension: see [Guild emblems and battleground images](../README.md#guild-emblems-and-battleground-images).
+
 
 
 Please report any bug at: https://github.com/FrancescoBorzi/PvPstats/issues

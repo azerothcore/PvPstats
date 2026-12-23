@@ -1,0 +1,6 @@
+/* "modern-chromie" theme: colors and fonts of chromiecraft.com, loaded after pvpstats.css */
+:root{--bg:#0e0e0e;--panel:#161616;--panel2:#1d1d1d;--edge:#32373c;--txt:#eaeaea;--mut:#8a8a8a;--acc:#dd9933;--ally:#3d7fe0;--horde:#e8564d;
+  --bar:#000;--thead:#121212;--line:#222;--track:#262626;--icon-edge:#444;--bg-edge:#3a3a3a;--btn-edge:#4a3a1f;
+  --acc-badge:#dd993322;--acc-btn:#dd99330f;--ally-glow:#3d7fe018;--horde-glow:#e8564d18;
+  --font:"Roboto Condensed",Arial Narrow,sans-serif;--font-title:"Marcellus SC",Georgia,serif;--title-weight:400}
+.panel h2 a{font-family:var(--font)}

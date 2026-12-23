@@ -152,6 +152,18 @@ function getFactionScores($time_cond, $level_cond, $type_cond)
   return $score;
 }
 
+function getArmoryUrl($name)
+{
+  global $armory_url;
+
+  $url = str_replace("{lang}", "en", $armory_url);
+
+  if (strpos($url, "{name}") !== false)
+    return str_replace("{name}", rawurlencode($name), $url);
+
+  return $url . $name;
+}
+
 function getPlayersScores($time_cond, $level_cond, $type_cond)
 {
   global $db, $limit, $players_group_and_order, $armory_url, $ALLIANCE, $HORDE, $ALLIANCE_RACES, $HORDE_RACES;
@@ -204,10 +216,9 @@ function getPlayersScores($time_cond, $level_cond, $type_cond)
         getPlayerColorByRace($row['character_race']),
         $row['character_name']);
     } else {
-      $player_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s%s\"><strong>%s</strong></a>",
+      $player_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s\"><strong>%s</strong></a>",
         getPlayerColorByRace($row['character_race']),
-        $armory_url,
-        $row['character_name'],
+        getArmoryUrl($row['character_name']),
         $row['character_name']);
     }
 
@@ -512,10 +523,9 @@ function getTop100Players()
           getPlayerColorByRace($row['character_race']),
           $row['character_name']);
       } else {
-        $player_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s%s\"><strong>%s</strong></a>",
+        $player_name = sprintf("<a style=\"color: %s; \" target=\"_blank\" href=\"%s\"><strong>%s</strong></a>",
           getPlayerColorByRace($row['character_race']),
-          $armory_url,
-          $row['character_name'],
+          getArmoryUrl($row['character_name']),
           $row['character_name']);
       }
 

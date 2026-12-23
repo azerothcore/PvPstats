@@ -1,6 +1,14 @@
 <?php
 
 require_once("config.php");
+
+if (isset($theme) && in_array($theme, ["modern", "modern-chromie"], true))
+{
+  // page of the legacy theme: open the same page in the modern one
+  header("Location: index.php#/players");
+  exit;
+}
+
 require_once("variables.php");
 require_once("functions.php");
 require_once("factionScores.php");
