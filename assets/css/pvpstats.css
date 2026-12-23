@@ -99,3 +99,12 @@ tr.click{cursor:pointer}.ps0{width:34px}.nmc .ci{width:18px;height:18px;margin-r
 a.gl2{color:var(--txt);text-decoration:none}a.gl2:hover{text-decoration:underline}
 footer.note{max-width:1200px;margin:0 auto 30px;padding:0 20px}footer.note a{color:var(--mut)}
 .sb{background:none;border:0;padding:0;color:inherit;font:inherit;text-align:inherit;cursor:pointer}.sb:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+/* ---- phones ---- */
+@media(max-width:600px){
+.bar{flex-wrap:wrap;gap:8px;padding:10px 12px}.lang{margin-left:0;flex-wrap:wrap}
+.war{gap:10px;padding:18px 12px}.war img{width:36px;height:36px}.war .big{font-size:24px}.war>div:not(.big){flex:1;min-width:0}.war .meter{width:100%}.war .cap{letter-spacing:1px}
+nav{flex-wrap:wrap}nav a{padding:8px 10px}
+.wrap{padding:0 12px}.panel{padding:12px}
+.cols,.cards{grid-template-columns:minmax(0,1fr)}.pstats,.two{grid-template-columns:minmax(0,1fr)}.panel{overflow-x:auto}
+.vt{overflow-wrap:anywhere}.segs button{padding:7px 6px;font-size:14px}.phead>div,.bhead>div{min-width:0}.kgrid.sm{grid-template-columns:repeat(3,minmax(0,1fr));margin:0;width:100%}
+}
